@@ -120,7 +120,7 @@ export async function renderReceipt(trip: SavedTrip): Promise<HTMLCanvasElement>
   const noteLines = m.note ? wrap(scratch, m.note, 32, INNER - 64) : [];
 
   const H_HEAD = 230, H_TOTAL = 210, H_MAP = 520, H_PTS = 250, H_STATS = 190;
-  const H_FARE = 90 + m.fare.length * 64;
+  const H_FARE = 106 + m.fare.length * 64;
   const H_NOTE = noteLines.length ? 56 + noteLines.length * 52 : 0;
   const H_FOOT = 140;
   const H = H_HEAD + H_TOTAL + H_MAP + 40 + H_PTS + H_STATS + H_FARE + H_NOTE + H_FOOT;
@@ -172,10 +172,12 @@ export async function renderReceipt(trip: SavedTrip): Promise<HTMLCanvasElement>
   m.stats.forEach((s: ReceiptLine, i: number) => {
     const cx = R - cw * i - cw / 2;
     text(ctx, s.label, cx, y + 56, { px: 26, color: C.ink3, align: 'center' });
-    ctx.font = font(30, 700);
+    let px = 30;
+    ctx.font = font(px, 700);
+    while (ctx.measureText(s.value).width > cw - 24 && px > 22) ctx.font = font(--px, 700);
     let v = s.value;
     while (ctx.measureText(v).width > cw - 24 && v.length > 4) v = v.slice(0, -2) + '…';
-    text(ctx, v, cx, y + 110, { px: 30, w: 700, align: 'center' });
+    text(ctx, v, cx, y + 110, { px, w: 700, align: 'center' });
   });
   y += H_STATS;
 
@@ -184,8 +186,9 @@ export async function renderReceipt(trip: SavedTrip): Promise<HTMLCanvasElement>
   y += 90;
   for (const l of m.fare) {
     if (l.strong) {
+      y += 16;
       ctx.strokeStyle = C.line; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(M, y - 40); ctx.lineTo(R, y - 40); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(M, y - 48); ctx.lineTo(R, y - 48); ctx.stroke();
     }
     const px = l.strong ? 38 : 30, w = l.strong ? 900 : 500, color = l.warn ? C.warn : C.ink;
     text(ctx, l.label, R, y, { px, w, color: l.strong ? C.ink : l.warn ? C.warn : C.ink2 });

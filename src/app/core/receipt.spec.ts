@@ -23,7 +23,8 @@ describe('receipt model', () => {
     expect(m.start).toEqual({ lat: 31.9, lon: 35.9, ts: null, accuracy: null });
     expect(m.end?.lat).toBe(31.95);
     expect(m.fare.map((l) => l.label)).toEqual(['فتحة العداد', 'أجرة المسافة', 'أجرة الانتظار', 'الإجمالي']);
-    expect(m.stats[3].value).toBe('التاكسي الأصفر · نهاري');
+    expect(m.stats[3].value).toBe('التاكسي الأصفر');
+    expect(m.title).toBe('وصل رحلة · تعرفة نهارية');
   });
   it('adds the minimum-fare line when applied', () => {
     const m = buildReceiptModel(trip({ minApplied: true, fare: 1 }));

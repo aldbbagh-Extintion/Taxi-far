@@ -88,7 +88,8 @@ On first use a battery-tip card appears with the buttons «إعدادات الب
 After «إنهاء الرحلة» the «اكتملت الرحلة» screen appears (the navigation bar is hidden there):
 
 - An «إجمالي الأجرة» (Total fare) card with the tariff name and period.
-- Start and end time, date, duration, distance, and a small sketch of the route.
+- Start and end time, date, duration, distance, and a small sketch of the route. Tap the sketch to open «مخطط الرحلة» (Trip map) in a larger view; close it with ✕ or by tapping outside it.
+- A «نقاط الرحلة» (Trip points) card: the coordinates of the start point (green) and end point (red), the time of each, and a «الخريطة» (Map) link that opens the point in Google Maps. The app saves the first and last accepted GPS readings; trips saved before version 1.1.0 use the first and last point of their route.
 - «تفاصيل الأجرة» (Fare details): «فتحة العداد» (Flag-fall), «المسافة» (Distance) and «وقت الانتظار» (Waiting time), plus the line «تم تطبيق الحد الأدنى للأجرة» (Minimum fare applied) when it was applied.
 - GPS quality warnings when needed, such as «قراءات الـ GPS قليلة جدًا، النتيجة مش موثوقة.» (Very few GPS readings; the result is not reliable).
 
@@ -102,6 +103,8 @@ To compare with the taxi meter, type what the taxi meter showed (for example 2.4
 
 You can also add text in «ملاحظة / الغرض (اختياري)» (Note / purpose, optional; up to 120 characters).
 
+Before saving you can issue the trip receipt with «مشاركة الوصل» (Share receipt) or «حفظ الوصل PDF» (Save receipt as PDF); see "Trip receipt" in section 7. The receipt includes the note currently typed in the field.
+
 Then choose «حفظ الرحلة» (Save trip), which saves it and opens «السجل», or «تجاهل» (Discard), which asks for confirmation and does not save.
 
 ## 7. History, trip details, export and sharing
@@ -113,14 +116,21 @@ Then choose «حفظ الرحلة» (Save trip), which saves it and opens «ال
 - The trip list: for each trip the date, amount, distance, duration and tariff, the verdict tag («منطقي», «أعلى» or «أقل») and your note if any. If you recorded a meter reading, the estimate is shown next to it.
 - With no trips you see «لسا ما في رحلات محفوظة.» ("No saved trips yet.") and a «ابدأ رحلة» (Start a trip) button.
 
-**«تفاصيل الرحلة» (Trip details)**, opened by tapping a trip: the same layout as the trip result, read-only, with «قراءة العداد» (Meter reading), the verdict and «ملاحظة» (Note), and a «حذف» (Delete) button, which asks «حذف هالرحلة؟» (Delete this trip?). The back button is at the top of the page.
+**«تفاصيل الرحلة» (Trip details)**, opened by tapping a trip: the same layout as the trip result, read-only, with «قراءة العداد» (Meter reading), the verdict and «ملاحظة» (Note), the two receipt buttons, and a «حذف» (Delete) button, which asks «حذف هالرحلة؟» (Delete this trip?). The back button is at the top of the page.
+
+**Trip receipt (PDF):**
+
+- «مشاركة الوصل» (Share receipt): builds the receipt and opens the share sheet (WhatsApp, email, Drive…).
+- «حفظ الوصل PDF» (Save receipt as PDF): saves it to `Documents/TaxiReceipts` on the phone. If the phone refuses to save there, the share sheet opens instead, and you can save to Files from it.
+- The file name is the trip's date and start time only, for example `2026-11-30_16-05.pdf`.
+- Contents (in Arabic): the header «تاكسي الأردن الأصفر» (no logo) with the date, start and end time and the period; the total fare; the route map; the start and end points with coordinates and times; distance, duration, waiting time and tariff; the fare breakdown; the note text as typed (no label); the trip number and the line «الأجرة محسوبة بعدّاد GPS» (Fare calculated by the GPS meter).
 
 **Export and sharing** (bottom of «السجل»):
 
-- «تصدير Excel (CSV)»: creates a file named `taxi-trips-DATE.csv` with all trips (oldest first) and opens the Android share sheet (titled «مشاركة السجل», Share history) so you can save or send it. Columns: date, time, period, tariff, distance (km), duration (minutes), waiting (minutes), estimate (JD), meter reading (JD), difference (JD), note (the headers inside the file are in Arabic). If the history is empty the app shows «ما في رحلات للتصدير.» ("No trips to export.").
+- «تصدير Excel (CSV)»: creates a file named `taxi-trips-DATE.csv` with all trips (oldest first) and opens the Android share sheet (titled «مشاركة السجل», Share history) so you can save or send it. Columns: date, time, period, tariff, distance (km), duration (minutes), waiting (minutes), estimate (JD), meter reading (JD), difference (JD), note, start lat, start lon, end lat, end lon (the headers inside the file are in Arabic). If the history is empty the app shows «ما في رحلات للتصدير.» ("No trips to export.").
 - «مسح كل السجل» (Clear all history): permanently deletes every trip after a confirmation («امسح الكل», Clear all). Export first.
 
-There is no export for a single trip; export covers the whole history.
+The CSV covers the whole history; for a single trip, use the trip receipt (PDF).
 
 ## 8. Tariff settings
 

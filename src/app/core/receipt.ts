@@ -41,7 +41,7 @@ export function receiptFileName(startMs: number): string {
 
 export function buildReceiptModel(t: SavedTrip): ReceiptModel {
   const { start, end } = tripEndpoints(t);
-  const periodTxt = t.period === 'flat' ? '' : t.period === 'day' ? ' · نهاري' : ' · ليلي';
+  const periodTxt = t.period === 'flat' ? '' : t.period === 'day' ? ' · تعرفة نهارية' : ' · تعرفة ليلية';
   const fare: ReceiptLine[] = [
     { label: 'فتحة العداد', value: jd(t.base) },
     { label: 'أجرة المسافة', value: jd(t.distCharge) },
@@ -51,7 +51,7 @@ export function buildReceiptModel(t: SavedTrip): ReceiptModel {
   fare.push({ label: 'الإجمالي', value: jd(t.fare), strong: true });
   return {
     issuer: RECEIPT_ISSUER,
-    title: 'وصل رحلة',
+    title: 'وصل رحلة' + periodTxt,
     dateText: ymd(t.start),
     timeRange: hhmm(t.start) + ' – ' + hhmm(t.end),
     total: jd(t.fare),
@@ -65,7 +65,7 @@ export function buildReceiptModel(t: SavedTrip): ReceiptModel {
       { label: 'المسافة', value: t.distanceKm.toFixed(2) + ' كم' },
       { label: 'المدة', value: Math.max(0, Math.round(t.durationSec / 60)) + ' دقيقة' },
       { label: 'الانتظار', value: mmss(t.waitingSec) },
-      { label: 'التعرفة', value: (t.tariffName || 'التاكسي الأصفر') + periodTxt },
+      { label: 'التعرفة', value: t.tariffName || 'التاكسي الأصفر' },
     ],
     fare,
     note: (t.note ?? '').trim(),

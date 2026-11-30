@@ -122,7 +122,7 @@ BUILD-ANDROID.md · README.md  أدلة البناء وقائمة فحص اله�
 | المفتاح | المحتوى |
 |---|---|
 | `tariff_profiles_v3` | `ProfilesState` |
-| `active_trip` | حالة الرحلة غير المنتهية `{v:1, trip, route}` |
+| `active_trip` | حالة الرحلة غير المنتهية `{v:1, trip, route, startPoint, endPoint}` |
 | `tariff` | تعرفة قديمة مفردة (للترحيل فقط) |
 | `schema_version` | `"1"` |
 
@@ -130,7 +130,7 @@ BUILD-ANDROID.md · README.md  أدلة البناء وقائمة فحص اله�
 
 مفاتيح الواجهة في localStorage: `ui_theme_v1` (المظهر)، `ui_tip_battery_v1` (إخفاء نصيحة البطارية).
 
-`normalizeTrip` يكمل `meter` و`note` و`route` للرحلات القديمة. الصفوف التالفة في `listTrips` تتجاهل.
+`normalizeTrip` يكمل `meter` و`note` و`route` للرحلات القديمة، ويملأ `startPoint`/`endPoint` (من 1.1.0، النوع `TripPoint {lat, lon, ts, accuracy}`) عبر `tripEndpoints()` في `core/route.ts`: النقطة المحفوظة إن صحت، وإلا أول/آخر نقطة بالمسار مع `ts = null`. `TripSessionService.ingest` يسجل أول وآخر قراءة قبلها `addFix` (`pointFromFix`، 6 خانات عشرية). الصفوف التالفة في `listTrips` تتجاهل.
 
 الجانب الأصلي يخزن القراءات أيضا: `FixStore` يحتفظ بها في الذاكرة (حتى 20000) وفي `filesDir/fixes.jsonl` ليعيدها `drainFixes()` بعد عودة التطبيق من الخلفية.
 
@@ -200,7 +200,9 @@ BUILD-ANDROID.md · README.md  أدلة البناء وقائمة فحص اله�
 npm run test:core     # vitest run src/app/core
 ```
 
-ملفان: `fare-engine.spec.ts` (مطابقة نتائج المحرك للنسخة الأصلية رقما برقم) و`tariff-profiles.spec.ts` (الملفات والتحقق والترحيل). الاختبارات على طبقة core فقط؛ **لا توجد اختبارات لطبقة native أو الواجهة** في المستودع. الفحص على هاتف حقيقي بقائمة `BUILD-ANDROID.md` (الأذونات، الخلفية، المكالمات، البطارية، الموقع الوهمي).
+ثلاثة ملفات: `fare-engine.spec.ts` (مطابقة نتائج المحرك للنسخة الأصلية رقما برقم، ومساعدات المسار ونقاط البداية/النهاية وCSV) و`tariff-profiles.spec.ts` (الملفات والتحقق والترحيل) و`receipt.spec.ts` (نموذج الوصل واسم الملف). 44 اختبارًا (1.2.0).
+
+**وصل الرحلة (1.2.0):** `core/receipt.ts` يبني `ReceiptModel` (بلا DOM، قابل للاختبار): الجهة المصدرة `RECEIPT_ISSUER = «تاكسي الأردن الأصفر»`، واسم الملف `receiptFileName()` = `YYYY-MM-DD_HH-mm.pdf` من وقت البداية. `features/shared/receipt-export.ts` يرسم الوصل على `canvas` بعرض 1080 px بخط Noto Kufi Arabic (المتصفح يشكل العربي)، ثم `jsPDF` (تحميل كسول `import('jspdf')`) يضعه صورة JPEG في صفحة واحدة عرضها 100 مم. `shareReceipt` يكتب في `Directory.Cache` ويفتح `Share.share({files})`؛ `saveReceipt` يكتب في `Directory.Documents/TaxiReceipts`، و`ReceiptActions` يرجع للمشاركة إن فشل الحفظ. ملاحظة: نص PDF صورة (غير قابل للتحديد). الاختبارات على طبقة core فقط؛ **لا توجد اختبارات لطبقة native أو الواجهة** في المستودع. الفحص على هاتف حقيقي بقائمة `BUILD-ANDROID.md` (الأذونات، الخلفية، المكالمات، البطارية، الموقع الوهمي).
 
 ## 11. البناء وCI والإصدار latest
 
@@ -214,17 +216,17 @@ npx cap open android      # Android Studio
 cd android && ./gradlew assembleDebug   # APK في android/app/build/outputs/apk/debug/
 ```
 
-**GitHub Actions** (`.github/workflows/android-apk.yml`، الاسم `Android debug APK`): يعمل على كل `push` وعلى `workflow_dispatch`؛ `ubuntu-24.04`، مهلة 30 دقيقة، `concurrency` يلغي الأقدم لنفس المرجع. الخطوات: `npm ci` ثم `npx ng build` ثم `npx cap sync android` ثم `./gradlew assembleDebug`، ورفع artifact باسم `taxi-meter-debug-apk` (احتفاظ 14 يوما). **النشر:** عند الدفع إلى `main` فقط تنسخ APK إلى `taxi-meter.apk`، ويحذف الإصدار `latest` وتاغه ثم ينشأ من جديد (`gh release create latest ... --target $GITHUB_SHA`). فرابط آخر نسخة ثابت: `https://github.com/aldbbagh-Extintion/Taxi-far/releases/latest/download/taxi-meter.apk`.
+**GitHub Actions** (`.github/workflows/android-apk.yml`، الاسم `Android debug APK`): يعمل على كل `push` وعلى `workflow_dispatch`؛ `ubuntu-24.04`، مهلة 30 دقيقة، `concurrency` يلغي الأقدم لنفس المرجع. الخطوات: `npm ci` ثم `npx ng build` ثم `npx cap sync android` ثم `./gradlew assembleDebug`، ورفع artifact باسم `taxi-meter-debug-apk` (احتفاظ 14 يوما). **إصدار برقم:** دفع تاغ `v*` (مثل `v1.2.0`) ينشئ إصدارًا باسمه فيه `taxi-meter-<tag>.apk`، وملاحظاته من `docs/releases/<tag>.md` إن وجد. ارفع `versionCode`/`versionName` في `android/app/build.gradle` قبل التاغ. **النشر:** عند الدفع إلى `main` فقط تنسخ APK إلى `taxi-meter.apk`، ويحذف الإصدار `latest` وتاغه ثم ينشأ من جديد (`gh release create latest ... --target $GITHUB_SHA`). فرابط آخر نسخة ثابت: `https://github.com/aldbbagh-Extintion/Taxi-far/releases/latest/download/taxi-meter.apk`.
 
 ## 12. قيود معروفة
 
-- **debug فقط:** التوقيع بمفتاح debug ثابت مأخوذ من سرّ المستودع `ANDROID_DEBUG_KEYSTORE_B64` (يفشل البناء إن غاب السرّ أو اختلفت البصمة). النسخ المبنية من هذه النسخة فصاعدًا تشترك في مفتاح واحد وتُثبَّت فوق بعضها؛ أما المثبتة قبلها فتحتاج حذفًا واحدًا (يُصدَّر CSV أولًا). كما أن `versionCode` ثابت `1` و`versionName "1.0"`.
+- **debug فقط:** التوقيع بمفتاح debug ثابت مأخوذ من سرّ المستودع `ANDROID_DEBUG_KEYSTORE_B64` (يفشل البناء إن غاب السرّ أو اختلفت البصمة). النسخ المبنية من هذه النسخة فصاعدًا تشترك في مفتاح واحد وتُثبَّت فوق بعضها؛ أما المثبتة قبلها فتحتاج حذفًا واحدًا (يُصدَّر CSV أولًا). `versionCode`/`versionName` يرفعان يدويًا مع كل إصدار (1.2.0 = `versionCode 3`).
 - يحتاج **Google Play services** (Fused Location)؛ بدونها `start` يرفض برمز الخطأ `GMS_UNAVAILABLE`.
 - الفلترة والمسافة تعتمد على جودة GPS؛ الانقطاع الطويل يحتسب خطا مستقيما فقد تقل المسافة.
 - الفترة (نهار/ليل) تحسب مرة عند البدء ولا تتبدل أثناء الرحلة.
 - المتصفح: لا تتبع في الخلفية، والتخزين `localStorage` للتطوير فقط.
 - `README.md` يذكر «25 اختبار»؛ لم يتحقق من هذا الرقم هنا.
-- لا تصدير لرحلة منفردة، ولا مزامنة ولا نسخ احتياطي سحابي (البيانات على الجهاز؛ `allowBackup="true"` في المانيفست).
+- تصدير الرحلة المنفردة عبر وصل PDF فقط (لا CSV لرحلة واحدة)؛ ولا مزامنة ولا نسخ احتياطي سحابي (البيانات على الجهاز؛ `allowBackup="true"` في المانيفست).
 - `schema_version` موجود لكن لا توجد migrations بعد (تعليق «مستقبلًا» في الكود).
 
 ## 13. إضافة تعرفة جديدة (how-to)
