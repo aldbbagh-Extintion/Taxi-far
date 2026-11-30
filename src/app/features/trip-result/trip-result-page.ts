@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { Router } from '@angular/router';
 import { TRIP_SESSION } from '../../contracts';
 import { verdict } from '../shared/core-bridge';
+import { ReceiptActions } from '../shared/receipt-actions';
 import { TripReport } from '../shared/trip-report';
 import { ConfirmService, ToastService } from '../shared/ui.services';
 
 /** Post-trip screen (post-trip_&_invoice_screen_6/7). Shown while session.pending is non-null. */
 @Component({
   selector: 'app-trip-result-page',
-  imports: [TripReport],
+  imports: [TripReport, ReceiptActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -31,6 +32,8 @@ import { ConfirmService, ToastService } from '../shared/ui.services';
         </section>
 
         @if (session.warning()) { <div class="alert warn" role="alert">{{ session.warning() }}</div> }
+
+        @if (receiptTrip(); as rt) { <app-receipt-actions [trip]="rt" /> }
 
         <div class="actions">
           <button type="button" class="btn btn-lg btn-block btn-primary save" [disabled]="saving()" (click)="save()">حفظ الرحلة</button>
@@ -57,6 +60,11 @@ export class TripResultPage {
   private readonly meter = computed(() => {
     const v = parseFloat(this.meterText());
     return isFinite(v) && v > 0 ? v : null;
+  });
+  /** الوصل قبل الحفظ: الرحلة المعلّقة مع الملاحظة وقراءة العداد المكتوبة حاليًا */
+  protected readonly receiptTrip = computed(() => {
+    const p = this.session.pending();
+    return p ? { ...p, note: this.note().trim(), meter: this.meter() } : null;
   });
   protected readonly cmp = computed(() => {
     const p = this.session.pending(), m = this.meter();

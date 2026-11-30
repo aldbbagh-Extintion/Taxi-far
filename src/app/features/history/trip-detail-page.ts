@@ -4,13 +4,14 @@ import { SavedTrip, TRIP_REPOSITORY } from '../../contracts';
 import { verdict } from '../shared/core-bridge';
 import { jd } from '../shared/format';
 import { ICON } from '../shared/icons';
+import { ReceiptActions } from '../shared/receipt-actions';
 import { TripReport } from '../shared/trip-report';
 import { ConfirmService, ToastService } from '../shared/ui.services';
 
 /** Read-only trip view reusing the post-trip layout, with delete. Route: /history/:id */
 @Component({
   selector: 'app-trip-detail-page',
-  imports: [TripReport],
+  imports: [TripReport, ReceiptActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -32,6 +33,7 @@ import { ConfirmService, ToastService } from '../shared/ui.services';
             @if (t.note) { <div class="row"><span>ملاحظة</span><span class="note">{{ t.note }}</span></div> }
           </section>
         }
+        <app-receipt-actions [trip]="t" />
         <button type="button" class="btn btn-block btn-ghost-danger" (click)="remove(t)">حذف</button>
       } @else if (missing()) {
         <p class="muted" style="text-align:center;padding:2rem 0">الرحلة مش موجودة.</p>
