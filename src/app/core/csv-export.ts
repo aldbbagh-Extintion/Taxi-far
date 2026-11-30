@@ -4,6 +4,7 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { SavedTrip } from '../contracts';
 import { jd } from './format';
+import { tripEndpoints } from './route';
 
 export const CSV_EMPTY_MSG = 'ما في رحلات للتصدير.';
 
@@ -19,6 +20,10 @@ const HEAD = [
   'قراءة العداد (د.أ)',
   'الفرق (د.أ)',
   'ملاحظة',
+  'بداية (lat)',
+  'بداية (lon)',
+  'نهاية (lat)',
+  'نهاية (lon)',
 ];
 
 const q = (v: unknown): string => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -28,6 +33,7 @@ export function buildCsv(trips: SavedTrip[]): string {
   const arr = [...trips].sort((a, b) => a.start - b.start);
   const rows = arr.map((t) => {
     const d = new Date(t.start);
+    const e = tripEndpoints(t);
     return [
       d.toLocaleDateString('en-CA'),
       d.toTimeString().slice(0, 5),
@@ -40,6 +46,10 @@ export function buildCsv(trips: SavedTrip[]): string {
       t.meter ? jd(t.meter) : '',
       t.meter ? jd(t.meter - t.fare) : '',
       t.note,
+      e.start?.lat ?? '',
+      e.start?.lon ?? '',
+      e.end?.lat ?? '',
+      e.end?.lon ?? '',
     ]
       .map(q)
       .join(',');

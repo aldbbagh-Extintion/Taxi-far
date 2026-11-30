@@ -8,6 +8,7 @@ import {
   LOCATION_TRACKER,
   MeterStatus,
   SavedTrip,
+  TripPoint,
   TRIP_REPOSITORY,
   ProfileId,
   ProfilesState,
@@ -26,7 +27,7 @@ import {
   summary as fareSummary,
 } from './fare-engine';
 import { jd, mmss } from './format';
-import { RoutePoint, appendRoutePoint, downsampleRoute } from './route';
+import { RoutePoint, appendRoutePoint, downsampleRoute, parseTripPoint, pointFromFix } from './route';
 import { validateProfile } from './tariff';
 
 export { verdict } from './verdict';
@@ -37,12 +38,22 @@ interface ActiveState {
   v: 1;
   trip: EngineTrip;
   route: RoutePoint[];
+  startPoint?: TripPoint | null;
+  endPoint?: TripPoint | null;
 }
 
 function parseActive(raw: unknown): ActiveState | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Partial<ActiveState>;
-  if (isEngineTrip(o.trip)) return { v: 1, trip: o.trip, route: Array.isArray(o.route) ? o.route : [] };
+  if (isEngineTrip(o.trip)) {
+    return {
+      v: 1,
+      trip: o.trip,
+      route: Array.isArray(o.route) ? o.route : [],
+      startPoint: parseTripPoint(o.startPoint),
+      endPoint: parseTripPoint(o.endPoint),
+    };
+  }
   if (isEngineTrip(raw)) return { v: 1, trip: raw, route: [] }; // صيغة قديمة: الرحلة مباشرة
   return null;
 }
@@ -83,6 +94,8 @@ export class TripSessionService implements TripSession, OnDestroy {
 
   private trip: EngineTrip | null = null;
   private routePts: RoutePoint[] = [];
+  private startPt: TripPoint | null = null;
+  private endPt: TripPoint | null = null;
   private unfinished: ActiveState | null = null;
 
   private unsubFix: (() => void) | null = null;
@@ -154,6 +167,8 @@ export class TripSessionService implements TripSession, OnDestroy {
       this.trip = createTrip(Date.now(), this._tariff());
       this.routePts = [];
       this._route.set([]);
+      this.startPt = null;
+      this.endPt = null;
       this.speedSeen = false;
       this.lastAcc = null;
       this.gpsWarn = false;
@@ -201,6 +216,8 @@ export class TripSessionService implements TripSession, OnDestroy {
         meter: null,
         note: '',
         route: downsampleRoute(this.routePts),
+        startPoint: this.startPt,
+        endPoint: this.endPt,
       };
       this.trip = null;
       await this.stopTracker();
@@ -219,6 +236,8 @@ export class TripSessionService implements TripSession, OnDestroy {
     this.trip = null;
     this.routePts = [];
     this._route.set([]);
+    this.startPt = null;
+    this.endPt = null;
     await this.stopTracker();
     await this.enqueueWrite(() => this.repo.saveActiveTrip(null));
     this._pending.set(null);
@@ -244,6 +263,8 @@ export class TripSessionService implements TripSession, OnDestroy {
       this.trip = st.trip;
       this.routePts = st.route.slice();
       this._route.set(this.routePts.slice());
+      this.startPt = st.startPoint ?? null;
+      this.endPt = st.endPoint ?? null;
       this._pending.set(null);
       if (!(await this.startTracking())) {
         this.trip = null;
@@ -391,7 +412,11 @@ export class TripSessionService implements TripSession, OnDestroy {
       this._warning.set('');
     }
     if (typeof fix.speed === 'number' && isFinite(fix.speed)) this.speedSeen = true;
-    if (addFix(trip, fix) === 'ok' && appendRoutePoint(this.routePts, fix.lat, fix.lon)) {
+    if (addFix(trip, fix) !== 'ok') return;
+    const pt = pointFromFix(fix);
+    if (!this.startPt) this.startPt = pt;
+    this.endPt = pt;
+    if (appendRoutePoint(this.routePts, fix.lat, fix.lon)) {
       this._route.set(this.routePts.slice());
     }
   }
@@ -486,7 +511,13 @@ export class TripSessionService implements TripSession, OnDestroy {
     this.lastPersistMs = Date.now();
     // نسخة لحظية عشان الكتابة غير المتزامنة ما تشوف حالة متغيرة
     const snap = JSON.parse(
-      JSON.stringify({ v: 1, trip: this.trip, route: downsampleRoute(this.routePts, 2000) }),
+      JSON.stringify({
+        v: 1,
+        trip: this.trip,
+        route: downsampleRoute(this.routePts, 2000),
+        startPoint: this.startPt,
+        endPoint: this.endPt,
+      }),
     ) as ActiveState;
     return this.enqueueWrite(() => this.repo.saveActiveTrip(snap));
   }

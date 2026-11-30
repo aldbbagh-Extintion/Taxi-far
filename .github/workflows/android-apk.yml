@@ -104,3 +104,14 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest taxi-meter.apk --title "عداد التاكسي — آخر نسخة تجريبية" \
             --notes "نسخة debug مبنية تلقائيًا من آخر commit (${GITHUB_SHA::7}). للتجربة فقط." --target "$GITHUB_SHA"
+
+      - name: Publish APK to a versioned release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "taxi-meter-$TAG.apk"
+          NOTES_FILE="docs/releases/$TAG.md"
+          if [ -f "$NOTES_FILE" ]; then NOTES=(--notes-file "$NOTES_FILE"); else NOTES=(--notes "عداد التاكسي $TAG"); fi
+          gh release create "$TAG" "taxi-meter-$TAG.apk" --title "عداد التاكسي $TAG" "${NOTES[@]}" --verify-tag

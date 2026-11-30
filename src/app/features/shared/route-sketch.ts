@@ -6,6 +6,7 @@ let seq = 0;
 @Component({
   selector: 'app-route-sketch',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.large]': 'large()' },
   template: `
     <svg viewBox="0 0 100 100" role="img" [attr.aria-label]="sketch() ? 'مسار الرحلة' : 'لا يوجد مسار'">
       <defs>
@@ -34,11 +35,18 @@ let seq = 0;
     .start { fill: #16a34a; stroke: #fff; stroke-width: 2; }
     .end { fill: #dc2626; stroke: #fff; stroke-width: 2; }
     .empty { font-size: 9px; fill: var(--ink-3); font-family: inherit; }
+    :host(.large) .grid { stroke-width: .25; }
+    :host(.large) .halo { stroke-width: 3; }
+    :host(.large) .line { stroke-width: 1.4; }
+    :host(.large) circle { r: 2.4; stroke-width: .8; }
+    :host(.large) .empty { font-size: 5px; }
   `,
 })
 export class RouteSketch {
   protected readonly pid = 'rs-grid-' + ++seq;
   readonly route = input<[number, number][] | null | undefined>([]);
+  /** عرض مكبّر: خطوط ونقاط أنحف نسبيًا عشان التفاصيل تبين */
+  readonly large = input(false);
 
   protected readonly sketch = computed(() => {
     const pts = (this.route() ?? []).filter((p) => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]));
@@ -52,7 +60,7 @@ export class RouteSketch {
     const kx = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
     const w = (maxLon - minLon) * kx, h = maxLat - minLat;
     const span = Math.max(w, h) || 1e-9;
-    const pad = 14, size = 100 - pad * 2, scale = size / span;
+    const pad = this.large() ? 6 : 14, size = 100 - pad * 2, scale = size / span;
     const ox = pad + (size - w * scale) / 2, oy = pad + (size - h * scale) / 2;
     const xy = pts.map(([la, lo]) => [
       +(ox + (lo - minLon) * kx * scale).toFixed(2),

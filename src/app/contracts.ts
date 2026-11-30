@@ -91,6 +91,16 @@ export interface SavedTrip {
   meter: number | null;  // what the real taxi meter showed (optional)
   note: string;
   route: [number, number][]; // downsampled [lat, lon] points (<= 300) for the route sketch
+  startPoint?: TripPoint | null; // إحداثيات بداية الرحلة (أول قراءة GPS مقبولة)
+  endPoint?: TripPoint | null;   // إحداثيات نهاية الرحلة (آخر قراءة GPS مقبولة)
+}
+
+/** نقطة محفوظة (بداية/نهاية الرحلة). ts = null إذا انشتقت من المسار لرحلة قديمة */
+export interface TripPoint {
+  lat: number;
+  lon: number;
+  ts: number | null;
+  accuracy: number | null; // meters
 }
 
 /* ===== Local database (SQLite on Android, localStorage fallback in browser) ===== */

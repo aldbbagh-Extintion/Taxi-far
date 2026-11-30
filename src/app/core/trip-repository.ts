@@ -5,6 +5,7 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorSQLite, SQLiteConnection, SQLiteDBConnection } from '@capacitor-community/sqlite';
 import type { ProfilesState, SavedTrip, Tariff, TripRepository } from '../contracts';
+import { tripEndpoints } from './route';
 
 const DB_NAME = 'taxi_meter';
 const SCHEMA_VERSION = 1;
@@ -15,11 +16,15 @@ const KV_SCHEMA = 'schema_version';
 
 /** يكمّل الحقول الناقصة (رحلات قديمة بدون route مثلًا) */
 function normalizeTrip(t: SavedTrip): SavedTrip {
+  const route = Array.isArray(t.route) ? t.route : [];
+  const ends = tripEndpoints({ route, startPoint: t.startPoint, endPoint: t.endPoint });
   return {
     ...t,
     meter: t.meter ?? null,
     note: t.note ?? '',
-    route: Array.isArray(t.route) ? t.route : [],
+    route,
+    startPoint: ends.start,
+    endPoint: ends.end,
   };
 }
 

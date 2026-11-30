@@ -5,7 +5,7 @@ import type { GpsFix, SavedTrip, Tariff } from '../contracts';
 import * as ts from './fare-engine';
 import { buildCsv } from './csv-export';
 import { jd, mmss } from './format';
-import { appendRoutePoint, downsampleRoute, RoutePoint } from './route';
+import { appendRoutePoint, downsampleRoute, RoutePoint, parseTripPoint, pointFromFix, tripEndpoints, mapsUrl } from './route';
 import { TARIFF_INVALID_MSG, validateTariff } from './tariff';
 import { verdict } from './verdict';
 
@@ -287,15 +287,40 @@ describe('buildCsv', () => {
       meter: null, note: '', route: [], ...over,
     });
     const csv = buildCsv([
-      trip({ id: 'b', start: start + 3600_000, meter: 1.6, note: 'قال "تمام"', period: 'night' }),
+      trip({ id: 'b', start: start + 3600_000, meter: 1.6, note: 'قال "تمام"', period: 'night', route: [[31.9, 35.9], [31.95, 35.93]] }),
       trip({ id: 'a' }),
     ]);
     const lines = csv.split('\r\n');
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     expect(lines[0]).toBe(
-      '﻿"التاريخ","الوقت","الفترة","التعرفة","المسافة (كم)","المدة (دقيقة)","الانتظار (دقيقة)","التقدير (د.أ)","قراءة العداد (د.أ)","الفرق (د.أ)","ملاحظة"',
+      '﻿"التاريخ","الوقت","الفترة","التعرفة","المسافة (كم)","المدة (دقيقة)","الانتظار (دقيقة)","التقدير (د.أ)","قراءة العداد (د.أ)","الفرق (د.أ)","ملاحظة","بداية (lat)","بداية (lon)","نهاية (lat)","نهاية (lon)"',
     );
-    expect(lines[1]).toBe('"2026-10-21","09:05","نهاري","التاكسي الأصفر","3.46","10.0","1.5","1.432","","",""');
-    expect(lines[2]).toBe('"2026-10-21","10:05","ليلي","التاكسي الأصفر","3.46","10.0","1.5","1.432","1.600","0.168","قال ""تمام"""');
+    expect(lines[1]).toBe('"2026-10-21","09:05","نهاري","التاكسي الأصفر","3.46","10.0","1.5","1.432","","","","","","",""');
+    expect(lines[2]).toBe('"2026-10-21","10:05","ليلي","التاكسي الأصفر","3.46","10.0","1.5","1.432","1.600","0.168","قال ""تمام""","31.9","35.9","31.95","35.93"');
+  });
+});
+
+describe('trip start/end points', () => {
+  it('pointFromFix rounds to 6 decimals and keeps ts/accuracy', () => {
+    const p = pointFromFix({ lat: 31.95312345678, lon: 35.91098765432, accuracy: 7.6, speed: null, ts: 1000 });
+    expect(p).toEqual({ lat: 31.953123, lon: 35.910988, ts: 1000, accuracy: 8 });
+  });
+  it('parseTripPoint rejects junk and out-of-range values', () => {
+    expect(parseTripPoint(null)).toBeNull();
+    expect(parseTripPoint({ lat: 'x', lon: 1 })).toBeNull();
+    expect(parseTripPoint({ lat: 91, lon: 1 })).toBeNull();
+    expect(parseTripPoint({ lat: 31, lon: 35 })).toEqual({ lat: 31, lon: 35, ts: null, accuracy: null });
+  });
+  it('tripEndpoints prefers saved points, falls back to route ends for old trips', () => {
+    const route: RoutePoint[] = [[31.9, 35.9], [31.91, 35.91], [31.92, 35.92]];
+    const saved = { lat: 31.899, lon: 35.899, ts: 5, accuracy: 4 };
+    expect(tripEndpoints({ route, startPoint: saved, endPoint: null })).toEqual({
+      start: saved,
+      end: { lat: 31.92, lon: 35.92, ts: null, accuracy: null },
+    });
+    expect(tripEndpoints({ route: [] })).toEqual({ start: null, end: null });
+  });
+  it('mapsUrl builds a Google Maps query', () => {
+    expect(mapsUrl({ lat: 31.9, lon: 35.9 })).toBe('https://www.google.com/maps/search/?api=1&query=31.9,35.9');
   });
 });
