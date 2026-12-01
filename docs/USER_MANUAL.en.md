@@ -107,13 +107,15 @@ Before saving you can issue the trip receipt with «مشاركة الوصل» (S
 
 Then choose «حفظ الرحلة» (Save trip), which saves it and opens «السجل», or «تجاهل» (Discard), which asks for confirmation and does not save.
 
+**Result layout (from 1.3.0):** at the top, a short row with a yellow taxi picture, «رحلة إلى …» (Ride to …), the tariff name and the amount. Below it, a card with the route map, the tariff name with «مكتملة» (Completed), the date and time, and the start point (pink pin) and end point (purple pin) with their addresses. Below that, a «نقداً» (Cash) row with the amount; tap it to show distance, duration, waiting, period and «تفاصيل الأجرة» (Fare details).
+
 ## 7. History, trip details, export and sharing
 
 **«السجل» (History):**
 
 - Month buttons at the top select the month, newest first.
 - A totals card: «مجموع» (Total) for the selected month and the number of trips. The amount counted is **the meter reading if you recorded one, otherwise the estimate**.
-- The trip list: for each trip the date, amount, distance, duration and tariff, the verdict tag («منطقي», «أعلى» or «أقل») and your note if any. If you recorded a meter reading, the estimate is shown next to it.
+- The trip list, grouped by day («اليوم» Today, «أمس» Yesterday, then the date). Each trip shows a yellow taxi picture, «رحلة إلى …» (Ride to …, the drop-off name when known, otherwise «رحلة الساعة …», Ride at …), the tariff name and the amount, then the time, distance and duration, the verdict tag («منطقي», «أعلى» or «أقل») and your note if any. If you recorded a meter reading, the estimate is shown next to it.
 - With no trips you see «لسا ما في رحلات محفوظة.» ("No saved trips yet.") and a «ابدأ رحلة» (Start a trip) button.
 
 **«تفاصيل الرحلة» (Trip details)**, opened by tapping a trip: the same layout as the trip result, read-only, with «قراءة العداد» (Meter reading), the verdict and «ملاحظة» (Note), the two receipt buttons, and a «حذف» (Delete) button, which asks «حذف هالرحلة؟» (Delete this trip?). The back button is at the top of the page.
@@ -131,6 +133,19 @@ Then choose «حفظ الرحلة» (Save trip), which saves it and opens «ال
 - «مسح كل السجل» (Clear all history): permanently deletes every trip after a confirmation («امسح الكل», Clear all). Export first.
 
 The CSV covers the whole history; for a single trip, use the trip receipt (PDF).
+
+**Map and addresses** (Settings → «الخريطة والعناوين»):
+
+| Option | Map | Addresses | Needs |
+|---|---|---|---|
+| «الرسم الحالي» (Current sketch, default) | Route sketch without streets | No (coordinates) | Nothing |
+| «OSM» | OpenStreetMap map | From Nominatim | Internet |
+| «Google» | Google map | From Google | Internet + an API key (Static Maps and Geocoding) |
+
+- Without internet, or on any error, the app falls back to the current sketch.
+- An address is fetched once and saved with the trip, and the map image is cached on the phone, so requests are not repeated.
+- With Google: restrict the key to those two services and set a daily request cap in Google Cloud.
+- The receipt uses the same map and addresses.
 
 ## 8. Tariff settings
 

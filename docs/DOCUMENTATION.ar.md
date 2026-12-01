@@ -194,13 +194,23 @@ BUILD-ANDROID.md · README.md  أدلة البناء وقائمة فحص اله�
 
 **تصدير CSV** (`core/csv-export.ts`): BOM + أعمدة عربية (التاريخ، الوقت، الفترة، التعرفة، المسافة، المدة، الانتظار، التقدير، قراءة العداد، الفرق، ملاحظة)، الرحلات من الأقدم، الاسم `taxi-trips-YYYY-MM-DD.csv`. على أندرويد: `Filesystem.writeFile` إلى `Directory.Cache` ثم `Share.share`؛ وإلغاء المشاركة ليس خطأ. في المتصفح: تنزيل عبر `Blob`.
 
+## 9.1 الخريطة والعناوين (1.3.0)
+
+بدون أي مكتبة خرائط (الحجم ما زاد). `core/geo.ts` (نقي، مختبر): Web Mercator (`worldPx`/`fromWorldPx`)، `fitView` (أكبر zoom ≤17 يساع المسار بهامش)، `tilesFor`، روابط OSM tiles وGoogle Static (نفس `center/zoom` بالضبط) وNominatim/Geocoding، و`parseNominatim`/`parseGoogleGeocode` → `TripAddress {title, detail, source}`.
+
+`features/shared/map-net.ts`: `renderTripMap(trip, source, key)` يرسم على canvas ‏640×400 (×2): مربعات OSM أو صورة Google Static، ثم المسار والدبابيس (وردي `PIN_START`، بنفسجي `PIN_END`) ونسبة OSM. الطلبات على Android عبر `CapacitorHttp` (User-Agent خاص بالتطبيق حسب سياسة OSM، بلا CORS). كاش في `Directory.Cache`: ‏`osm-tiles/` لمدة 7 أيام، و`trip-maps/` لصورة كل رحلة. `geocodeTrip` يجلب الناقص فقط، وNominatim بطلب واحد/ثانية. أي فشل يرجع `null` فيعرض `RouteSketch`.
+
+الإعداد: `MapSettingsService` (localStorage ‏`ui_map_v1` = `{source: 'sketch'|'osm'|'google', googleKey}`)؛ `effective()` يعامل Google بلا مفتاح كـ sketch.
+
+`SavedTrip.startAddress/endAddress` اختياريان: `TripReport` يطلق `(addresses)` عند جلب الناقص؛ صفحة النتيجة تمررها لـ `savePending(meter, note, extra)`، وصفحة التفاصيل تحفظها بـ `repo.saveTrip`. الواجهة: `TripListItem` (تاكسي `TaxiIcon` SVG + «رحلة إلى …») في السجل (مجمّع حسب اليوم) وأعلى النتيجة والتفاصيل؛ `TripReport` بطاقة خريطة + نقطتين + صف «نقداً» قابل للفتح.
+
 ## 10. الاختبارات
 
 ```bash
 npm run test:core     # vitest run src/app/core
 ```
 
-ثلاثة ملفات: `fare-engine.spec.ts` (مطابقة نتائج المحرك للنسخة الأصلية رقما برقم، ومساعدات المسار ونقاط البداية/النهاية وCSV) و`tariff-profiles.spec.ts` (الملفات والتحقق والترحيل) و`receipt.spec.ts` (نموذج الوصل واسم الملف). 44 اختبارًا (1.2.0).
+ثلاثة ملفات: `fare-engine.spec.ts` (مطابقة نتائج المحرك للنسخة الأصلية رقما برقم، ومساعدات المسار ونقاط البداية/النهاية وCSV) و`tariff-profiles.spec.ts` (الملفات والتحقق والترحيل) و`receipt.spec.ts` (نموذج الوصل واسم الملف) و`geo.spec.ts` (Mercator وfitView والروابط وتحليل العناوين). 53 اختبارًا (1.3.0).
 
 **وصل الرحلة (1.2.0):** `core/receipt.ts` يبني `ReceiptModel` (بلا DOM، قابل للاختبار): الجهة المصدرة `RECEIPT_ISSUER = «تاكسي الأردن الأصفر»`، واسم الملف `receiptFileName()` = `YYYY-MM-DD_HH-mm.pdf` من وقت البداية. `features/shared/receipt-export.ts` يرسم الوصل على `canvas` بعرض 1080 px بخط Noto Kufi Arabic (المتصفح يشكل العربي)، ثم `jsPDF` (تحميل كسول `import('jspdf')`) يضعه صورة JPEG في صفحة واحدة عرضها 100 مم. `shareReceipt` يكتب في `Directory.Cache` ويفتح `Share.share({files})`؛ `saveReceipt` يكتب في `Directory.Documents/TaxiReceipts`، و`ReceiptActions` يرجع للمشاركة إن فشل الحفظ. ملاحظة: نص PDF صورة (غير قابل للتحديد). الاختبارات على طبقة core فقط؛ **لا توجد اختبارات لطبقة native أو الواجهة** في المستودع. الفحص على هاتف حقيقي بقائمة `BUILD-ANDROID.md` (الأذونات، الخلفية، المكالمات، البطارية، الموقع الوهمي).
 

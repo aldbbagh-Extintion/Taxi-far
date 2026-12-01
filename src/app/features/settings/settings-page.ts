@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { LOCATION_TRACKER, ProfileId, TariffProfile, TRIP_SESSION } from '../../contracts';
 import { PROFILE_IDS, PROFILE_NAMES } from '../../core';
+import { MapSource, MapSettingsService } from '../shared/map-settings';
 import { ThemeMode, ThemeService, ToastService } from '../shared/ui.services';
 
 type Key = 'dBase' | 'nBase' | 'dKm' | 'nKm' | 'dWait' | 'nWait' | 'dayH' | 'nightH' | 'min';
@@ -28,6 +29,12 @@ const FLAT_FIELDS: FieldDef[] = [
 
 const TABS: { id: ProfileId; name: string }[] = PROFILE_IDS.map((id) => ({ id, name: PROFILE_NAMES[id] }));
 
+const MAP_SOURCES: { id: MapSource; label: string }[] = [
+  { id: 'sketch', label: 'الرسم الحالي' },
+  { id: 'osm', label: 'OSM' },
+  { id: 'google', label: 'Google' },
+];
+
 const THEMES: { mode: ThemeMode; label: string }[] = [
   { mode: 'auto', label: 'تلقائي' },
   { mode: 'light', label: 'فاتح' },
@@ -45,6 +52,9 @@ export class SettingsPage {
   private readonly tracker = inject(LOCATION_TRACKER);
   private readonly toast = inject(ToastService);
   protected readonly theme = inject(ThemeService);
+  protected readonly mapSet = inject(MapSettingsService);
+  protected readonly mapSources = MAP_SOURCES;
+  protected readonly gKey = signal(this.mapSet.settings().googleKey);
 
   protected readonly tabs = TABS;
   protected readonly themes = THEMES;
@@ -109,6 +119,11 @@ export class SettingsPage {
     } catch (e) {
       this.msg.set({ text: e instanceof Error ? e.message : 'صار خطأ.', err: true });
     }
+  }
+
+  protected saveKey(): void {
+    this.mapSet.set({ googleKey: this.gKey() });
+    this.toast.show(this.mapSet.settings().googleKey ? 'انحفظ المفتاح.' : 'انمسح المفتاح.');
   }
 
   protected async openBattery(): Promise<void> {

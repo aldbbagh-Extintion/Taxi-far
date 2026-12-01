@@ -1,5 +1,5 @@
 /* receipt.ts — بيانات وصل الرحلة (بدون رسم). الرسم والتصدير في features/shared/receipt-export.ts */
-import type { SavedTrip, TripPoint } from '../contracts';
+import type { SavedTrip, TripAddress, TripPoint } from '../contracts';
 import { jd } from './format';
 import { tripEndpoints } from './route';
 
@@ -17,6 +17,8 @@ export interface ReceiptModel {
   route: [number, number][];
   start: TripPoint | null;
   end: TripPoint | null;
+  startAddress: TripAddress | null;
+  endAddress: TripAddress | null;
   startTime: string;
   endTime: string;
   stats: ReceiptLine[];    // المسافة / المدة / الانتظار / التعرفة
@@ -59,6 +61,8 @@ export function buildReceiptModel(t: SavedTrip): ReceiptModel {
     route: Array.isArray(t.route) ? t.route : [],
     start,
     end,
+    startAddress: t.startAddress ?? null,
+    endAddress: t.endAddress ?? null,
     startTime: hhmm(start?.ts ?? t.start),
     endTime: hhmm(end?.ts ?? t.end),
     stats: [

@@ -287,11 +287,17 @@ export class TripSessionService implements TripSession, OnDestroy {
   }
 
   /* ================= النتيجة ================= */
-  async savePending(meter: number | null, note: string): Promise<SavedTrip | null> {
+  async savePending(
+    meter: number | null,
+    note: string,
+    extra?: Partial<Pick<SavedTrip, 'startAddress' | 'endAddress'>>,
+  ): Promise<SavedTrip | null> {
     const p = this._pending();
     if (!p) return null;
     const saved: SavedTrip = {
       ...p,
+      ...(extra?.startAddress ? { startAddress: extra.startAddress } : {}),
+      ...(extra?.endAddress ? { endAddress: extra.endAddress } : {}),
       meter: meter != null && isFinite(meter) && meter > 0 ? meter : null,
       note: (note ?? '').trim(),
     };

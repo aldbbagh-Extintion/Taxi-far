@@ -15,7 +15,7 @@ const C = {
   bg: '#ffffff', ink: '#181711', ink2: '#5f5d55', ink3: '#8f8c82', line: '#e6e4db',
   yellow: '#f9c806', yellowInk: '#1a1a1a', soft: '#f6f5f0',
   tile: '#dbe6de', grid: 'rgba(255,255,255,.8)', route: '#1f2937', halo: 'rgba(255,255,255,.9)',
-  go: '#16a34a', stop: '#dc2626', warn: '#92400e',
+  go: '#e0157a', stop: '#6b21a8', warn: '#92400e',
 };
 
 const font = (px: number, weight = 400) => `${weight} ${px}px ${FONT}`;
@@ -113,7 +113,7 @@ function drawRoute(ctx: CanvasRenderingContext2D, m: ReceiptModel, x: number, y:
 }
 
 /** يرسم الوصل ويرجّع الـ canvas (ارتفاع متغيّر حسب المحتوى) */
-export async function renderReceipt(trip: SavedTrip): Promise<HTMLCanvasElement> {
+export async function renderReceipt(trip: SavedTrip, mapImage?: string | null): Promise<HTMLCanvasElement> {
   await ensureFonts();
   const m = buildReceiptModel(trip);
   const scratch = document.createElement('canvas').getContext('2d')!;
@@ -148,21 +148,39 @@ export async function renderReceipt(trip: SavedTrip): Promise<HTMLCanvasElement>
   y += H_TOTAL;
 
   /* المسار */
-  drawRoute(ctx, m, M, y, INNER, H_MAP);
+  const mapIm = mapImage ? await new Promise<HTMLImageElement | null>((ok) => {
+    const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = mapImage;
+  }) : null;
+  if (mapIm) {
+    // صورة الخريطة الحقيقية (cover داخل المستطيل)
+    ctx.save(); roundRect(ctx, M, y, INNER, H_MAP, 28); ctx.clip();
+    const k = Math.max(INNER / mapIm.width, H_MAP / mapIm.height), dw = mapIm.width * k, dh = mapIm.height * k;
+    ctx.drawImage(mapIm, M + (INNER - dw) / 2, y + (H_MAP - dh) / 2, dw, dh);
+    ctx.restore();
+  } else {
+    drawRoute(ctx, m, M, y, INNER, H_MAP);
+  }
   y += H_MAP + 40;
 
   /* نقطة الانطلاق / الوصول */
   const dotX = R - 14;
-  const point = (yy: number, color: string, label: string, time: string, p: ReceiptModel['start']) => {
+  const fit = (s: string, px: number, w: number, max: number) => {
+    ctx.font = font(px, w); ctx.direction = 'rtl';
+    let v = s;
+    while (ctx.measureText(v).width > max && v.length > 4) v = v.slice(0, -2) + '…';
+    return v;
+  };
+  const point = (yy: number, color: string, label: string, time: string, p: ReceiptModel['start'], a: ReceiptModel['startAddress']) => {
     ctx.beginPath(); ctx.arc(dotX, yy - 12, 14, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
-    text(ctx, label, R - 50, yy, { px: 34, w: 700 });
+    text(ctx, fit(a?.title || label, 34, 700, INNER - 200), R - 50, yy, { px: 34, w: 700 });
     text(ctx, time, M, yy, { px: 32, w: 700, align: 'left', ltr: true });
-    if (p) text(ctx, p.lat.toFixed(6) + ', ' + p.lon.toFixed(6), R - 50, yy + 48, { px: 26, color: C.ink3, align: 'right', ltr: true });
+    if (a?.detail) text(ctx, fit(a.detail, 26, 400, INNER - 60), R - 50, yy + 48, { px: 26, color: C.ink3 });
+    else if (p) text(ctx, p.lat.toFixed(6) + ', ' + p.lon.toFixed(6), R - 50, yy + 48, { px: 26, color: C.ink3, align: 'right', ltr: true });
   };
   ctx.strokeStyle = C.line; ctx.lineWidth = 4; ctx.setLineDash([10, 10]);
   ctx.beginPath(); ctx.moveTo(dotX, y + 50); ctx.lineTo(dotX, y + 150); ctx.stroke(); ctx.setLineDash([]);
-  point(y + 40, C.go, 'نقطة الانطلاق', m.startTime, m.start);
-  point(y + 170, C.stop, 'نقطة الوصول', m.endTime, m.end);
+  point(y + 40, C.go, 'نقطة الانطلاق', m.startTime, m.start, m.startAddress);
+  point(y + 170, C.stop, 'نقطة الوصول', m.endTime, m.end, m.endAddress);
   y += H_PTS;
 
   /* أرقام الرحلة: 4 خانات */
@@ -214,8 +232,8 @@ export async function renderReceipt(trip: SavedTrip): Promise<HTMLCanvasElement>
 }
 
 /** PDF بصفحة واحدة بعرض 100 مم وطول حسب المحتوى. يرجّع base64 (بدون prefix) */
-async function receiptPdfBase64(trip: SavedTrip): Promise<string> {
-  const cv = await renderReceipt(trip);
+async function receiptPdfBase64(trip: SavedTrip, mapImage?: string | null): Promise<string> {
+  const cv = await renderReceipt(trip, mapImage);
   const { jsPDF } = await import('jspdf');
   const wMm = 100, hMm = (cv.height / cv.width) * wMm;
   const pdf = new jsPDF({ unit: 'mm', format: [wMm, hMm], orientation: 'portrait', compress: true });
@@ -236,8 +254,8 @@ function download(b64: string, name: string): void {
 const isCancel = (e: unknown) => /cancel/i.test(String((e as Error)?.message ?? e));
 
 /** مشاركة مباشرة (واتساب، إيميل، Drive…) */
-export async function shareReceipt(trip: SavedTrip): Promise<void> {
-  const b64 = await receiptPdfBase64(trip);
+export async function shareReceipt(trip: SavedTrip, mapImage?: string | null): Promise<void> {
+  const b64 = await receiptPdfBase64(trip, mapImage);
   const name = buildReceiptModel(trip).fileName;
   if (!Capacitor.isNativePlatform()) { download(b64, name); return; }
   const res = await Filesystem.writeFile({ path: name, data: b64, directory: Directory.Cache });
@@ -249,8 +267,8 @@ export async function shareReceipt(trip: SavedTrip): Promise<void> {
 }
 
 /** حفظ PDF بمجلد Documents. يرجّع مكان الحفظ للعرض */
-export async function saveReceipt(trip: SavedTrip): Promise<string> {
-  const b64 = await receiptPdfBase64(trip);
+export async function saveReceipt(trip: SavedTrip, mapImage?: string | null): Promise<string> {
+  const b64 = await receiptPdfBase64(trip, mapImage);
   const name = buildReceiptModel(trip).fileName;
   if (!Capacitor.isNativePlatform()) { download(b64, name); return 'التنزيلات'; }
   await Filesystem.writeFile({ path: 'TaxiReceipts/' + name, data: b64, directory: Directory.Documents, recursive: true });

@@ -32,8 +32,8 @@ let seq = 0;
     polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
     .halo { stroke: var(--route-halo); stroke-width: 7; }
     .line { stroke: var(--route-line); stroke-width: 3.2; }
-    .start { fill: #16a34a; stroke: #fff; stroke-width: 2; }
-    .end { fill: #dc2626; stroke: #fff; stroke-width: 2; }
+    .start { fill: #e0157a; stroke: #fff; stroke-width: 2; }
+    .end { fill: #6b21a8; stroke: #fff; stroke-width: 2; }
     .empty { font-size: 9px; fill: var(--ink-3); font-family: inherit; }
     :host(.large) .grid { stroke-width: .25; }
     :host(.large) .halo { stroke-width: 3; }

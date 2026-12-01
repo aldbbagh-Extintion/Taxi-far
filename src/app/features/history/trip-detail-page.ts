@@ -5,13 +5,14 @@ import { verdict } from '../shared/core-bridge';
 import { jd } from '../shared/format';
 import { ICON } from '../shared/icons';
 import { ReceiptActions } from '../shared/receipt-actions';
-import { TripReport } from '../shared/trip-report';
+import { TripListItem } from '../shared/trip-list-item';
+import { TripAddresses, TripReport } from '../shared/trip-report';
 import { ConfirmService, ToastService } from '../shared/ui.services';
 
 /** Read-only trip view reusing the post-trip layout, with delete. Route: /history/:id */
 @Component({
   selector: 'app-trip-detail-page',
-  imports: [TripReport, ReceiptActions],
+  imports: [TripReport, ReceiptActions, TripListItem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -23,7 +24,8 @@ import { ConfirmService, ToastService } from '../shared/ui.services';
       </header>
 
       @if (trip(); as t) {
-        <app-trip-report [trip]="t" />
+        <app-trip-list-item class="card summary" [trip]="t" [amount]="t.meter ?? t.fare" />
+        <app-trip-report [trip]="t" (addresses)="saveAddresses(t, $event)" />
         @if (t.meter || t.note) {
           <section class="card section-gap">
             @if (t.meter) {
@@ -40,7 +42,7 @@ import { ConfirmService, ToastService } from '../shared/ui.services';
       }
     </div>
   `,
-  styles: `.note { white-space: normal !important; text-align: start; font-weight: 500; }`,
+  styles: `.summary { padding: 1rem; } .note { white-space: normal !important; text-align: start; font-weight: 500; }`,
 })
 export class TripDetailPage {
   private readonly repo = inject(TRIP_REPOSITORY);
@@ -70,6 +72,19 @@ export class TripDetailPage {
     } catch {
       this.missing.set(true);
     }
+  }
+
+  /** العناوين بتنحفظ مع الرحلة مرة وحدة (عشان ما نطلبها كل مرة) */
+  protected async saveAddresses(t: SavedTrip, a: TripAddresses): Promise<void> {
+    const next: SavedTrip = {
+      ...t,
+      startAddress: t.startAddress ?? a.startAddress,
+      endAddress: t.endAddress ?? a.endAddress,
+    };
+    try {
+      await this.repo.saveTrip(next);
+      if (this.trip()?.id === t.id) this.trip.set(next);
+    } catch { /* بتنجاب مرة ثانية لما تنفتح */ }
   }
 
   protected back(): void { this.router.navigateByUrl('/history'); }

@@ -40,6 +40,34 @@
     }
   </section>
 
+  <section class="card section-gap">
+    <h2 class="card-title flush">الخريطة والعناوين</h2>
+    <div class="seg" role="radiogroup" aria-label="مصدر الخريطة">
+      @for (m of mapSources; track m.id) {
+        <button type="button" role="radio" [attr.aria-checked]="mapSet.settings().source === m.id"
+                [class.on]="mapSet.settings().source === m.id" (click)="mapSet.set({ source: m.id })">{{ m.label }}</button>
+      }
+    </div>
+    @switch (mapSet.settings().source) {
+      @case ('sketch') {
+        <p class="muted">رسم المسار الحالي، بدون إنترنت وبدون عناوين.</p>
+      }
+      @case ('osm') {
+        <p class="muted">خريطة OpenStreetMap مجانية وبدون مفتاح، والعناوين من Nominatim. بتحتاج إنترنت؛ بدونه بيرجع الرسم الحالي.</p>
+      }
+      @case ('google') {
+        <p class="muted">خرائط Google: صورة الخريطة (Static Maps) والعناوين (Geocoding). بتحتاج مفتاح API من Google Cloud مفعّل عليه الخدمتين. قيّد المفتاح على هالخدمتين وحط حد يومي للطلبات.</p>
+        <div class="field">
+          <label for="gKey">مفتاح Google API</label>
+          <input id="gKey" class="input" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza…"
+                 [value]="gKey()" (input)="gKey.set($any($event.target).value)" />
+        </div>
+        <button type="button" class="btn btn-primary" (click)="saveKey()">حفظ المفتاح</button>
+        @if (!mapSet.settings().googleKey) { <div class="alert warn" role="note">بدون مفتاح بيضل الرسم الحالي.</div> }
+      }
+    }
+  </section>
+
   <section class="card">
     <h2 class="card-title">المظهر</h2>
     <div class="seg" role="radiogroup" aria-label="المظهر">

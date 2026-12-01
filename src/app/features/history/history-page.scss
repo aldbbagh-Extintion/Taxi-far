@@ -19,14 +19,13 @@
 .count { font-weight: 700; color: var(--ink-2); padding-bottom: .35rem; }
 .small { grid-column: 1 / -1; font-size: .75rem; }
 
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.day { margin: .5rem 0 0; padding-bottom: .6rem; border-bottom: 1px solid var(--line); font-size: 1.15rem; font-weight: 700; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.list li + li { border-top: 1px solid var(--line); }
 .trip {
-  display: flex; flex-direction: column; gap: .2rem; color: inherit; text-decoration: none; min-height: 48px;
+  display: block; padding: 1rem .25rem; color: inherit; text-decoration: none; min-height: 48px;
   transition: transform .1s; &:active { transform: scale(.99); }
 }
-.top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-weight: 700; }
-.date { font-size: .9rem; }
-.amt { white-space: nowrap; font-size: 1.05rem; }
 .meta { font-size: .8rem; }
 .foot { display: flex; align-items: center; gap: .5rem; margin-top: .2rem; font-size: .85rem; min-width: 0; }
 .note { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

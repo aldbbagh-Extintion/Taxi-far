@@ -25,28 +25,29 @@
       <p class="muted small">المدفوع حسب العداد إذا مسجّل، غير هيك التقدير.</p>
     </section>
 
-    <ul class="list">
-      @for (r of rows(); track r.t.id) {
-        <li>
-          <a class="card trip" [routerLink]="['/history', r.t.id]">
-            <span class="top">
-              <span class="date iso">{{ fmtDate(r.t.start) }}</span>
-              <span class="amt"><span class="num">{{ jd(r.t.meter ?? r.t.fare) }}</span> د.أ</span>
-            </span>
-            <span class="meta muted">
-              <span class="num">{{ km(r.t.distanceKm) }}</span> كم · <span class="num">{{ mmss(r.t.durationSec) }}</span> · {{ tariffNameOf(r.t) }} · {{ periodName(r.t.period) }}
-              @if (r.t.meter) { · تقدير <span class="num">{{ jd(r.t.fare) }}</span> }
-            </span>
-            @if (r.v || r.t.note) {
-              <span class="foot">
-                @if (r.v) { <span class="tag" [class]="'tag ' + r.v.cls">{{ r.v.short }}</span> }
-                @if (r.t.note) { <span class="note">{{ r.t.note }}</span> }
-              </span>
-            }
-          </a>
-        </li>
-      }
-    </ul>
+    @for (g of days(); track g.key) {
+      <h2 class="day">{{ g.label }}</h2>
+      <ul class="list">
+        @for (r of g.rows; track r.t.id) {
+          <li>
+            <a class="trip" [routerLink]="['/history', r.t.id]">
+              <app-trip-list-item [trip]="r.t" [amount]="r.t.meter ?? r.t.fare">
+                <span class="meta muted">
+                  <span class="iso">{{ fmtTime(r.t.start) }}</span> · <span class="num">{{ km(r.t.distanceKm) }}</span> كم · <span class="num">{{ mmss(r.t.durationSec) }}</span>
+                  @if (r.t.meter) { · تقدير <span class="num">{{ jd(r.t.fare) }}</span> }
+                </span>
+                @if (r.v || r.t.note) {
+                  <span class="foot">
+                    @if (r.v) { <span class="tag" [class]="'tag ' + r.v.cls">{{ r.v.short }}</span> }
+                    @if (r.t.note) { <span class="note">{{ r.t.note }}</span> }
+                  </span>
+                }
+              </app-trip-list-item>
+            </a>
+          </li>
+        }
+      </ul>
+    }
   }
 
   <div class="tools">

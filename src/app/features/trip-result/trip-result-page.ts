@@ -3,19 +3,21 @@ import { Router } from '@angular/router';
 import { TRIP_SESSION } from '../../contracts';
 import { verdict } from '../shared/core-bridge';
 import { ReceiptActions } from '../shared/receipt-actions';
-import { TripReport } from '../shared/trip-report';
+import { TripListItem } from '../shared/trip-list-item';
+import { TripAddresses, TripReport } from '../shared/trip-report';
 import { ConfirmService, ToastService } from '../shared/ui.services';
 
 /** Post-trip screen (post-trip_&_invoice_screen_6/7). Shown while session.pending is non-null. */
 @Component({
   selector: 'app-trip-result-page',
-  imports: [TripReport, ReceiptActions],
+  imports: [TripReport, ReceiptActions, TripListItem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
       <header class="page-header"><h1>اكتملت الرحلة</h1></header>
-      @if (session.pending(); as p) {
-        <app-trip-report [trip]="p" />
+      @if (viewTrip(); as p) {
+        <app-trip-list-item class="card summary" [trip]="p" />
+        <app-trip-report [trip]="p" [expanded]="true" (addresses)="addr.set($event)" />
 
         <section class="card section-gap">
           <div class="field">
@@ -45,6 +47,7 @@ import { ConfirmService, ToastService } from '../shared/ui.services';
   styles: `
     .actions { display: flex; flex-direction: column; gap: .75rem; padding-bottom: var(--safe-bottom); }
     .save { border-radius: 1rem; }
+    .summary { padding: 1rem; }
   `,
 })
 export class TripResultPage {
@@ -56,15 +59,24 @@ export class TripResultPage {
   protected readonly meterText = signal('');
   protected readonly note = signal('');
   protected readonly saving = signal(false);
+  /** العناوين اللي انجابت للرحلة المعلّقة (بتنحفظ معها) */
+  protected readonly addr = signal<TripAddresses | null>(null);
 
   private readonly meter = computed(() => {
     const v = parseFloat(this.meterText());
     return isFinite(v) && v > 0 ? v : null;
   });
-  /** الوصل قبل الحفظ: الرحلة المعلّقة مع الملاحظة وقراءة العداد المكتوبة حاليًا */
+  /** للعرض: الرحلة المعلّقة + العناوين (ما بتتغير مع كل حرف بالملاحظة) */
+  protected readonly viewTrip = computed(() => {
+    const p = this.session.pending(), a = this.addr();
+    return p
+      ? { ...p, startAddress: p.startAddress ?? a?.startAddress ?? null, endAddress: p.endAddress ?? a?.endAddress ?? null }
+      : null;
+  });
+  /** الوصل قبل الحفظ: مع الملاحظة وقراءة العداد المكتوبة حاليًا */
   protected readonly receiptTrip = computed(() => {
-    const p = this.session.pending();
-    return p ? { ...p, note: this.note().trim(), meter: this.meter() } : null;
+    const v = this.viewTrip();
+    return v ? { ...v, note: this.note().trim(), meter: this.meter() } : null;
   });
   protected readonly cmp = computed(() => {
     const p = this.session.pending(), m = this.meter();
@@ -80,7 +92,11 @@ export class TripResultPage {
     if (this.saving()) return;
     this.saving.set(true);
     try {
-      const saved = await this.session.savePending(this.meter(), this.note().trim());
+      const a = this.addr();
+      const saved = await this.session.savePending(this.meter(), this.note().trim(), {
+        startAddress: a?.startAddress ?? null,
+        endAddress: a?.endAddress ?? null,
+      });
       if (saved) {
         await this.router.navigate(['/history'], { queryParams: { trip: saved.id } });
         this.toast.show('انحفظت الرحلة.');

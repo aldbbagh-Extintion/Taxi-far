@@ -93,6 +93,15 @@ export interface SavedTrip {
   route: [number, number][]; // downsampled [lat, lon] points (<= 300) for the route sketch
   startPoint?: TripPoint | null; // إحداثيات بداية الرحلة (أول قراءة GPS مقبولة)
   endPoint?: TripPoint | null;   // إحداثيات نهاية الرحلة (آخر قراءة GPS مقبولة)
+  startAddress?: TripAddress | null; // عنوان البداية (من OSM أو Google، إذا مفعّلة الخريطة)
+  endAddress?: TripAddress | null;
+}
+
+/** عنوان نقطة: title = المكان أو الشارع، detail = الحي والمدينة */
+export interface TripAddress {
+  title: string;
+  detail: string;
+  source: 'osm' | 'google';
 }
 
 /** نقطة محفوظة (بداية/نهاية الرحلة). ts = null إذا انشتقت من المسار لرحلة قديمة */
@@ -170,7 +179,11 @@ export interface TripSession {
   reset(): Promise<void>;         // aborts running trip without saving
   resumeUnfinished(): Promise<void>;
   discardUnfinished(): Promise<void>;
-  savePending(meter: number | null, note: string): Promise<SavedTrip | null>;
+  savePending(
+    meter: number | null,
+    note: string,
+    extra?: Partial<Pick<SavedTrip, 'startAddress' | 'endAddress'>>,
+  ): Promise<SavedTrip | null>;
   discardPending(): void;
   /** يتحقق، يحفظ الملف، ويخليه الفعّال (بتنطبق من الرحلة الجاية) */
   setProfile(p: TariffProfile): Promise<void>;
