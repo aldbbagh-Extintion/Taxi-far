@@ -22,7 +22,7 @@ The bottom navigation bar has three destinations: «الرئيسية» (Home), �
 ## 2. Installing from the APK file
 
 1. Open this link in your phone's browser:
-   `https://github.com/aldbbagh-Extintion/Taxi-far/releases/latest/download/taxi-meter.apk`
+   `https://github.com/aldbbagh-Extintion/Taxi-far/releases/download/latest/taxi-meter.apk`
    (it is the `taxi-meter.apk` file attached to the latest release at `https://github.com/aldbbagh-Extintion/Taxi-far/releases/latest`).
 2. When the download finishes, open the file. If Android asks, allow your browser (or file manager) to **Install unknown apps** ("unknown sources"), go back, and tap Install.
 3. This is a test (debug) build produced automatically from the latest change in the project, so Android may show a warning when installing it.

@@ -22,7 +22,7 @@
 ## 2. التثبيت من ملف APK
 
 1. افتح الرابط التالي من متصفح هاتفك:
-   `https://github.com/aldbbagh-Extintion/Taxi-far/releases/latest/download/taxi-meter.apk`
+   `https://github.com/aldbbagh-Extintion/Taxi-far/releases/download/latest/taxi-meter.apk`
    (هو ملف `taxi-meter.apk` المرفق بآخر إصدار في الصفحة `https://github.com/aldbbagh-Extintion/Taxi-far/releases/latest`).
 2. بعد انتهاء التنزيل افتح الملف. إذا طلب أندرويد السماح بالتثبيت فاسمح لتطبيق المتصفح (أو مدير الملفات) بخيار **تثبيت من مصادر غير معروفة**، ثم ارجع واضغط تثبيت.
 3. هذه نسخة تجريبية (debug) تبنى تلقائيا من آخر تعديل في المشروع، ولذلك قد يعرض أندرويد تحذيرا عند تثبيتها.
